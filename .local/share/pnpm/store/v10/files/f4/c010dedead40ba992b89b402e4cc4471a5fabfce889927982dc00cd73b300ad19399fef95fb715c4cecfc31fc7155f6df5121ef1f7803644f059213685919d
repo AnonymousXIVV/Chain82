@@ -1,0 +1,36 @@
+{
+  "name": "@moonpay/moonpay-node",
+  "version": "0.2.13",
+  "description": "The MoonPay NodeJS SDK allows you to easily use MoonPay server-side functions.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "source": "src/index",
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "jest",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsup --watch",
+    "build": "tsup && node scripts/remove-react-import.js",
+    "prepack": "npm run build"
+  },
+  "keywords": [],
+  "repository": "https://dev.moonpay.com/",
+  "author": "sbsto <sbrownstone@moonpay.com> (https://dev.moonpay.com/)",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://dev.moonpay.com/"
+  },
+  "homepage": "https://dev.moonpay.com/",
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
+  },
+  "devDependencies": {
+    "tsup": "8.5.0",
+    "typescript": "5.1.3"
+  },
+  "packageManager": "^npm@10.8.2"
+}

@@ -1,0 +1,372 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Crypto Checkout API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: config
+    description: Checkout configuration
+  - name: transactions
+    description: Transaction management
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /config:
+    get:
+      operationId: getCheckoutConfig
+      tags: [config]
+      summary: Get checkout configuration
+      description: Returns wallet addresses, supported coins, and providers
+      responses:
+        "200":
+          description: Checkout config
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutConfig"
+
+  /transactions:
+    get:
+      operationId: listTransactions
+      tags: [transactions]
+      summary: List all transactions
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: ["string", "null"]
+        - name: limit
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+    post:
+      operationId: createTransaction
+      tags: [transactions]
+      summary: Create a new transaction record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionInput"
+      responses:
+        "201":
+          description: Created transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /transactions/{id}:
+    get:
+      operationId: getTransaction
+      tags: [transactions]
+      summary: Get transaction by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Transaction details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateTransactionStatus
+      tags: [transactions]
+      summary: Update transaction status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionStatusUpdate"
+      responses:
+        "200":
+          description: Updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /moonpay/sign-url:
+    post:
+      operationId: signMoonPayUrl
+      tags: [moonpay]
+      summary: Generate a signed MoonPay widget URL
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoonPaySignRequest"
+      responses:
+        "200":
+          description: Signed URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoonPaySignResponse"
+        "503":
+          description: MoonPay not configured
+
+  /moonpay/session:
+    post:
+      operationId: createMoonPaySession
+      tags: [moonpay]
+      summary: Create a MoonPay Platform session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MoonPaySessionRequest"
+      responses:
+        "200":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoonPaySessionResponse"
+
+  /stats:
+    get:
+      operationId: getStats
+      tags: [transactions]
+      summary: Get checkout stats summary
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutStats"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    WalletAddress:
+      type: object
+      required: [coin, symbol, network, address, minAmount, maxAmount]
+      properties:
+        coin:
+          type: string
+        symbol:
+          type: string
+        network:
+          type: string
+        address:
+          type: string
+        minAmount:
+          type: number
+        maxAmount:
+          type: number
+        logoUrl:
+          type: ["string", "null"]
+
+    Provider:
+      type: object
+      required: [id, name, description, supportedCoins, feePercent]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        supportedCoins:
+          type: array
+          items:
+            type: string
+        feePercent:
+          type: number
+        logoUrl:
+          type: ["string", "null"]
+
+    CheckoutConfig:
+      type: object
+      required: [wallets, providers, supportedFiatCurrencies, defaultFiatCurrency, defaultFiatAmount]
+      properties:
+        wallets:
+          type: array
+          items:
+            $ref: "#/components/schemas/WalletAddress"
+        providers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Provider"
+        supportedFiatCurrencies:
+          type: array
+          items:
+            type: string
+        defaultFiatCurrency:
+          type: string
+        defaultFiatAmount:
+          type: number
+
+    Transaction:
+      type: object
+      required: [id, provider, coin, walletAddress, fiatAmount, fiatCurrency, cryptoAmount, status, createdAt]
+      properties:
+        id:
+          type: integer
+        provider:
+          type: string
+        coin:
+          type: string
+        walletAddress:
+          type: string
+        fiatAmount:
+          type: number
+        fiatCurrency:
+          type: string
+        cryptoAmount:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        externalId:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: ["string", "null"]
+
+    TransactionInput:
+      type: object
+      required: [provider, coin, walletAddress, fiatAmount, fiatCurrency]
+      properties:
+        provider:
+          type: string
+        coin:
+          type: string
+        walletAddress:
+          type: string
+        fiatAmount:
+          type: number
+        fiatCurrency:
+          type: string
+        cryptoAmount:
+          type: ["number", "null"]
+        externalId:
+          type: ["string", "null"]
+
+    TransactionStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+        externalId:
+          type: ["string", "null"]
+        cryptoAmount:
+          type: ["number", "null"]
+
+    MoonPaySignRequest:
+      type: object
+      required: [walletAddress, currencyCode, baseCurrencyCode, baseCurrencyAmount]
+      properties:
+        walletAddress:
+          type: string
+        currencyCode:
+          type: string
+        baseCurrencyCode:
+          type: string
+        baseCurrencyAmount:
+          type: number
+        email:
+          type: ["string", "null"]
+        externalCustomerId:
+          type: ["string", "null"]
+        colorCode:
+          type: ["string", "null"]
+
+    MoonPaySignResponse:
+      type: object
+      required: [signedUrl]
+      properties:
+        signedUrl:
+          type: string
+
+    MoonPaySessionRequest:
+      type: object
+      required: [externalCustomerId]
+      properties:
+        externalCustomerId:
+          type: string
+        deviceIp:
+          type: ["string", "null"]
+
+    MoonPaySessionResponse:
+      type: object
+      required: [sessionToken]
+      properties:
+        sessionToken:
+          type: string
+
+    CheckoutStats:
+      type: object
+      required: [totalTransactions, totalVolumeUsd, completedCount, pendingCount, processingCount, failedCount, recentActivity]
+      properties:
+        totalTransactions:
+          type: integer
+        totalVolumeUsd:
+          type: number
+        completedCount:
+          type: integer
+        pendingCount:
+          type: integer
+        processingCount:
+          type: integer
+        failedCount:
+          type: integer
+        recentActivity:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
